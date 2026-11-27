@@ -458,11 +458,17 @@ html:not(.js) .hero {
   animation: cue 2.8s var(--ease) infinite;
 }
 
-/* Once the lights are up, a wall plate names the painting. */
+/* Once the lights are up, a wall plate names the painting. It has a dark
+   backing so that it reads over a pale painting too. */
 .hero__plate {
   position: absolute;
   bottom: clamp(1.4rem, 4svh, 2.6rem);
   left: var(--pad);
+  margin: 0 0 -0.5rem -0.85rem;
+  padding: 0.55rem 0.85rem 0.5rem;
+  background: color-mix(in srgb, var(--wall-deep) 62%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   color: var(--text);
   opacity: calc((var(--p) - 0.62) * 3.2);
   pointer-events: none;
@@ -512,7 +518,7 @@ html:not(.js) .hero {
 }
 
 .hero__plate-of {
-  color: var(--text-mute);
+  opacity: 0.72;
 }
 
 /* ---------- Home: a door into each collection ---------- */

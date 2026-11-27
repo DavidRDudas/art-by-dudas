@@ -19,23 +19,28 @@ const doors = exhibitions.slice(0, DOORS);
 const earlier = exhibitions.slice(DOORS);
 const paintings = exhibitions.reduce((total, exhibition) => total + exhibition.works.length, 0);
 
-// The opening shows each collection's cover, then one more large painting from each.
+// The opening moves through paintings from every collection in turn. A
+// collection's cover is left out, because its door further down shows it.
 interface Slide {
   work: Work;
   exhibition: Exhibition;
-  position: string;
 }
 
-const slides: Slide[] = [];
-for (const exhibition of doors) {
-  if (exhibition.cover) {
-    slides.push({ work: exhibition.cover, exhibition, position: exhibition.data.coverPosition ?? '50% 30%' });
-  }
-}
-for (const exhibition of doors) {
+const picks = doors.map((exhibition) => {
   const rest = exhibition.works.filter((work) => work !== exhibition.cover);
-  const second = rest.findLast((work) => work.data.size === 'large') ?? rest.at(-1);
-  if (second) slides.push({ work: second, exhibition, position: '50% 40%' });
+  // The large paintings first, starting from the end of the collection.
+  const large = rest.filter((work) => work.data.size === 'large').reverse();
+  const others = rest.filter((work) => work.data.size !== 'large');
+  const works = [...large, ...others];
+  // A collection with a single painting has nothing else to show.
+  return { exhibition, works: works.length > 0 ? works : exhibition.works };
+});
+
+const slides: Slide[] = [];
+for (let round = 0; round < 2; round++) {
+  for (const { exhibition, works } of picks) {
+    if (works[round]) slides.push({ work: works[round], exhibition });
+  }
 }
 slides.splice(6);
 
@@ -59,7 +64,7 @@ const words = site.name.split(' ');
         <div class="hero__stage">
           <div class="hero__art">
             {slides.map((slide, index) => (
-              <div class:list={['hero__slide', { 'is-on': index === 0 }]} style={`--pos: ${slide.position}`} data-slide>
+              <div class:list={['hero__slide', { 'is-on': index === 0 }]} style="--pos: 50% 40%" data-slide>
                 <Painting
                   image={slide.work.data.image}
                   alt=""
@@ -102,7 +107,9 @@ const words = site.name.split(' ');
               href={slide.work.href}
               data-slide-plate
             >
-              {slide.work.numeral} <span class="dot">·</span> {slide.work.data.title}
+              <span>
+                {slide.work.numeral} <span class="dot">·</span> {slide.work.data.title}
+              </span>
               <span class="hero__plate-of">{slide.exhibition.data.title}</span>
             </a>
           ))}
