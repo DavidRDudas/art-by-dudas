@@ -12,6 +12,7 @@ import Title from './Title.astro';
 import { countWorks, type Exhibition, type Work } from '../lib/exhibitions';
 import { fresh } from '../lib/images';
 import { fitChars, titleWords } from '../lib/title';
+import { to } from '../lib/paths';
 import { site } from '../site';
 
 interface Props {
@@ -329,7 +330,7 @@ const facts = [data.medium, data.year].filter(Boolean).join(', ');
       <span aria-hidden="true">↑</span>
       <span class="draw">Back to the first painting</span>
     </a>
-    <a class="label" href="/about/">
+    <a class="label" href={to('/about/')}>
       <span class="draw">About the work</span>
       <span aria-hidden="true">→</span>
     </a>

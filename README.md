@@ -121,17 +121,24 @@ Leave any of them out to keep the default.
 
 ## Publish
 
+The site is published with GitHub Pages at
+https://davidrdudas.github.io/art-by-dudas/.
+
+It republishes itself every time changes are pushed to the `main` branch on
+GitHub, usually within a few minutes. Progress shows under the repository's
+Actions tab, and a red cross there means that publish failed and the previous
+version is still online.
+
+To use your own domain, add it on GitHub under Settings, then Pages. Nothing in
+the code needs to change: the address is passed in when the site is built.
+
+To build the site by hand for a different host:
+
 ```bash
 npm run build
 ```
 
-This writes the finished site to `dist/`. It is plain files, so it can be hosted
-anywhere: Netlify, Vercel, Cloudflare Pages or GitHub Pages all work by pointing
-them at this folder with the build command `npm run build` and the output
-folder `dist`.
-
-Before the first release, set the real address in `astro.config.mjs` (the `site`
-line) so link previews on social media point at the right place.
+This writes the finished site to `dist/` as plain files.
 
 ## Notes
 

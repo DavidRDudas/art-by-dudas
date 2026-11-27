@@ -1,4 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
+import { to } from './paths';
 
 export interface Work {
   entry: CollectionEntry<'works'>;
@@ -91,7 +92,7 @@ async function load(): Promise<Exhibition[]> {
       const dir = entry.id.split('/')[0];
       const slug = stripOrder(dir);
       const number = Number.parseInt(dir, 10) || 0;
-      const href = `/collections/${slug}/`;
+      const href = to(`/collections/${slug}/`);
 
       const works = workEntries
         .filter((work) => work.id.startsWith(`${dir}/`))

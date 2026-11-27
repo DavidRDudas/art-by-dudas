@@ -4,6 +4,7 @@
 import Base from '../../../layouts/Base.astro';
 import Exhibition from '../../../components/Exhibition.astro';
 import { getExhibitions, themeStyle } from '../../../lib/exhibitions';
+import { to } from '../../../lib/paths';
 
 export async function getStaticPaths() {
   const exhibitions = await getExhibitions();
@@ -28,6 +29,6 @@ const { data } = work;
 >
   <Exhibition exhibition={exhibition} open={work} />
   <p class="shelf shelf--link">
-    <a class="label" href="/collections/"><span class="draw">All collections</span></a>
+    <a class="label" href={to('/collections/')}><span class="draw">All collections</span></a>
   </p>
 </Base>
