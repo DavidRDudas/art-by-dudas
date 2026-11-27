@@ -38,11 +38,17 @@ What happens:
 
 - If the folder matches a collection that already exists, images with a known
   title replace the ones on the site, and unfamiliar titles are added as new
-  paintings at the end.
+  paintings at the end. A folder named "A Quiet Extinction" matches the
+  collection "The Quiet Extinction".
+- An image that is already in the collection is skipped, whatever its file is
+  called.
 - If it matches nothing, a new collection is created from it and kept hidden as a
   draft until you are ready.
 
 Your own folders are never changed. `Good/` and `Bad/` are ignored.
+
+Add each new source folder to `.gitignore`, next to the others, so the pictures
+are not stored twice on GitHub.
 
 ## Write the words
 
@@ -50,8 +56,9 @@ Each collection is a folder in `content/collections/`, numbered in release order
 
 ```
 content/collections/001-the-burden-of-being/
-  collection.md               the collection: title, tagline, epigraph, statement
+  collection.md               the collection: title, tagline, epigraph, introduction
   theme.md                    its theme: rules, lineage, palette, colours (optional)
+  statement.md                its full statement, shown after the paintings (optional)
   01-the-last-audience.md     one file per painting
   01-the-last-audience.png
 ```
@@ -65,6 +72,10 @@ subject: "Celebrity worship and collective obsession"
 image: ./01-the-last-audience.png
 alt: "What is in the picture, for people who cannot see it."
 size: large
+philosophy: |
+  A longer note on what the painting means.
+
+  A blank line starts a new paragraph.
 ---
 
 The statement. One or two short paragraphs.
@@ -74,6 +85,8 @@ The statement. One or two short paragraphs.
   shown in its room. Nothing about physical dimensions is shown on the site.
 - The statement appears over the painting as you scroll past it, and again
   beside the painting when it is opened.
+- `philosophy` is optional. It is shown under the statement when the painting is
+  opened, and nowhere else.
 - Small connecting words in a title (of, the, an, to) are set in italic
   automatically wherever the title is shown large.
 - The number at the start of the file name sets the order and the roman numeral.
@@ -82,15 +95,25 @@ The statement. One or two short paragraphs.
 
 ### A collection
 
-`collection.md` holds the title, tagline, epigraph, year, medium, style and the
-statement. Two settings worth knowing:
+`collection.md` holds the title, tagline, epigraph, year, medium and style. The
+text under them is the short introduction shown before the paintings. Settings
+worth knowing:
 
-- `cover` names the painting used for the opening screen.
+- `premise` and `concerns` are the line and the sentence shown with the
+  collection on the home page. Without `premise`, the tagline is used.
+- `cover` names the painting used for the opening screen and for the home page.
 - `draft: true` hides the collection from the published site. It still shows in
   the local preview, marked as a draft. Set it to `false` to release it.
 
-The newest released collection becomes the home page automatically. Older ones
-stay at their own address and in the Collections list.
+`statement.md` is optional. It holds the collection's full statement, which is
+shown after the paintings.
+
+### The home page
+
+The home page belongs to the whole site. It opens with paintings from every
+collection, one after another, then shows each collection in its own colours,
+newest first. A new collection appears there by itself once it is released. The
+four newest are shown large and any older ones are listed beneath them.
 
 ### A theme
 
@@ -98,7 +121,8 @@ stay at their own address and in the Collections list.
 it, a motto, rules, lineage and palette, shown after the paintings. Each `##`
 heading in its text becomes a column of its own.
 
-Its `colours` repaint every page of that collection:
+Its `colours` repaint every page of that collection, and its panel on the home
+page and in the list of collections:
 
 ```yaml
 colours:
@@ -110,7 +134,9 @@ colours:
   mark: "#683A38"    # ink marks
 ```
 
-Leave any of them out to keep the default.
+Leave any of them out to keep the default. The `palette` list is shown as a
+band of colour on the collection's opening screen, on the home page and in the
+list of collections, and in full in the theme section.
 
 ### Site-wide
 

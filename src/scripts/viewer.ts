@@ -38,6 +38,8 @@ export function initViewer() {
     title: get('[data-title]'),
     subject: get('[data-subject]'),
     statement: get('[data-statement-out]'),
+    note: get('[data-note-out]'),
+    noteBody: get('[data-note-body]'),
     back: get<HTMLAnchorElement>('[data-close]'),
     prev: get<HTMLAnchorElement>('[data-prev]'),
     next: get<HTMLAnchorElement>('[data-next]'),
@@ -150,6 +152,10 @@ export function initViewer() {
     // The statement is the one already written out in the painting's room.
     const statement = item.el.querySelector<HTMLElement>('[data-statement]');
     out.statement.replaceChildren(...Array.from(statement?.children ?? []).map((node) => node.cloneNode(true)));
+    // The longer note, for paintings that have one.
+    const note = item.el.querySelector<HTMLTemplateElement>('template[data-note]');
+    out.noteBody.replaceChildren(...Array.from(note?.content.children ?? []).map((node) => node.cloneNode(true)));
+    out.note.hidden = !note;
     setStep(out.prev, out.prevLabel, items[i - 1]);
     setStep(out.next, out.nextLabel, items[i + 1]);
     out.back.href = `${home}#work-${item.slug}`;

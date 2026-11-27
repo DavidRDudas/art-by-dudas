@@ -1,31 +1,177 @@
 ---
-// Home: the most recent collection, followed by the earlier ones.
+// Home: the site as a whole. The opening moves through paintings from every
+// collection, then each collection has a door of its own, painted in its colours.
+import { getEntry } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import Exhibition from '../components/Exhibition.astro';
+import Painting from '../components/Painting.astro';
+import Chips from '../components/Chips.astro';
+import Title from '../components/Title.astro';
 import CollectionList from '../components/CollectionList.astro';
-import { getExhibitions, themeStyle } from '../lib/exhibitions';
+import { count, countWorks, getExhibitions, themeStyle, type Exhibition, type Work } from '../lib/exhibitions';
+import { site } from '../site';
 
 const exhibitions = await getExhibitions();
-const current = exhibitions[0];
-// The current collection is the page itself, so only the ones before it are listed.
-const earlier = exhibitions.slice(1);
+const about = await getEntry('pages', 'about');
+
+// The newest collections each get a door. Older ones are listed beneath them.
+const DOORS = 4;
+const doors = exhibitions.slice(0, DOORS);
+const earlier = exhibitions.slice(DOORS);
+const paintings = exhibitions.reduce((total, exhibition) => total + exhibition.works.length, 0);
+
+// The opening shows each collection's cover, then one more large painting from each.
+interface Slide {
+  work: Work;
+  exhibition: Exhibition;
+  position: string;
+}
+
+const slides: Slide[] = [];
+for (const exhibition of doors) {
+  if (exhibition.cover) {
+    slides.push({ work: exhibition.cover, exhibition, position: exhibition.data.coverPosition ?? '50% 30%' });
+  }
+}
+for (const exhibition of doors) {
+  const rest = exhibition.works.filter((work) => work !== exhibition.cover);
+  const second = rest.findLast((work) => work.data.size === 'large') ?? rest.at(-1);
+  if (second) slides.push({ work: second, exhibition, position: '50% 40%' });
+}
+slides.splice(6);
+
+const words = site.name.split(' ');
 ---
 
-<Base
-  title={current?.data.title}
-  description={current?.data.tagline ? `${current.data.title}. ${current.data.tagline}` : undefined}
-  image={current?.cover?.data.image}
-  hero={Boolean(current)}
-  theme={themeStyle(current?.theme)}
->
+<Base image={slides[0]?.work.data.image} hero={slides.length > 0}>
   {
-    current ? (
-      <Exhibition exhibition={current} />
-    ) : (
+    exhibitions.length === 0 && (
       <section class="page">
         <p class="label">In preparation</p>
         <h1 class="page__title">No collections yet.</h1>
         <p class="page__lede">Add a collection to the content folder and it will appear here.</p>
+      </section>
+    )
+  }
+
+  {
+    slides.length > 0 && (
+      <section class="hero hero--front" data-hero style={`--chars: ${site.name.length}`}>
+        <div class="hero__stage">
+          <div class="hero__art">
+            {slides.map((slide, index) => (
+              <div class:list={['hero__slide', { 'is-on': index === 0 }]} style={`--pos: ${slide.position}`} data-slide>
+                <Painting
+                  image={slide.work.data.image}
+                  alt=""
+                  sizes="100vw"
+                  loading={index === 0 ? 'eager' : 'lazy'}
+                  fetchpriority={index === 0 ? 'high' : undefined}
+                />
+              </div>
+            ))}
+          </div>
+          <div class="hero__veil" />
+
+          <div class="hero__copy">
+            <p class="label hero__kicker">
+              <span>{count(exhibitions.length, 'collection')}</span>
+              <span>{count(paintings, 'painting')}</span>
+            </p>
+            <h1 class="hero__title" aria-label={site.name}>
+              {words.map((word, index) => (
+                <>
+                  {index > 0 && ' '}
+                  <span class="hero__word" aria-hidden="true">
+                    <span style={`--i: ${index}`}>{index > 0 ? <em>{word}</em> : word}</span>
+                  </span>
+                </>
+              ))}
+            </h1>
+            <div class="hero__base">
+              {about?.data.lede && <p class="hero__tagline">{about.data.lede}</p>}
+              <a class="label hero__cue" href="#collections">
+                <span>The collections</span>
+                <i aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+
+          {slides.map((slide, index) => (
+            <a
+              class:list={['label hero__plate', { 'is-on': index === 0 }]}
+              href={slide.work.href}
+              data-slide-plate
+            >
+              {slide.work.numeral} <span class="dot">·</span> {slide.work.data.title}
+              <span class="hero__plate-of">{slide.exhibition.data.title}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    doors.length > 0 && (
+      <section class="doors" id="collections" aria-label="Collections">
+        {doors.map((exhibition, index) => {
+          const { data, cover, theme } = exhibition;
+          const line = data.premise ?? data.tagline;
+          return (
+            <article class:list={['door', { 'door--flip': index % 2 === 1 }]} style={themeStyle(theme)} data-palette>
+              {cover && (
+                <a
+                  class="door__art"
+                  href={exhibition.href}
+                  tabindex="-1"
+                  aria-hidden="true"
+                  style={`--pos: ${data.coverPosition ?? '50% 30%'}`}
+                >
+                  <Painting image={cover.data.image} alt="" sizes="(min-width: 900px) 62vw, 100vw" />
+                </a>
+              )}
+              <div class="door__copy">
+                <p class="label door__kicker" data-reveal>
+                  <span>
+                    Collection No. {exhibition.code} <b class="dot">·</b> {data.year}
+                  </span>
+                  {index === 0 && exhibitions.length > 1 && <span class="door__latest">Latest</span>}
+                </p>
+                <div class="door__main">
+                  <h2 class="door__title" data-reveal style="--d: .06s">
+                    <a href={exhibition.href}>
+                      <Title text={data.title} />
+                    </a>
+                  </h2>
+                  {line && (
+                    <p class="door__premise" data-reveal style="--d: .14s">
+                      {line}
+                    </p>
+                  )}
+                  {data.concerns && (
+                    <p class="door__concerns" data-reveal style="--d: .2s">
+                      {data.concerns}
+                    </p>
+                  )}
+                </div>
+                <div class="door__foot" data-reveal style="--d: .28s">
+                  <Chips palette={theme?.data.palette} class="door__chips" />
+                  <p class="door__row">
+                    <span class="label">
+                      {countWorks(exhibition.works.length)}
+                      {theme && <span class="dot">·</span>}
+                      {theme?.data.name}
+                    </span>
+                    <a class="label door__enter" href={exhibition.href}>
+                      <span class="draw">Enter the collection</span>
+                      <span aria-hidden="true">→</span>
+                    </a>
+                  </p>
+                </div>
+              </div>
+            </article>
+          );
+        })}
       </section>
     )
   }

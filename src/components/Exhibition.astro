@@ -1,15 +1,17 @@
 ---
 // A whole collection as one continuous walk: the opening, the epigraph, the
-// statement and list of works, then a room for every painting, then the theme
-// behind them. It also holds the viewer that a painting opens into, so moving
-// between paintings never reloads the page.
+// introduction and list of works, then a room for every painting, then the full
+// statement and the theme behind them. It also holds the viewer that a painting
+// opens into, so moving between paintings never reloads the page.
 import { render } from 'astro:content';
 import { getImage } from 'astro:assets';
 import Painting from './Painting.astro';
 import Ink from './Ink.astro';
 import Theme from './Theme.astro';
 import Title from './Title.astro';
-import { countWorks, type Exhibition, type Work } from '../lib/exhibitions';
+import Chips from './Chips.astro';
+import CollectionList from './CollectionList.astro';
+import { countWorks, getExhibitions, paragraphs, type Exhibition, type Work } from '../lib/exhibitions';
 import { fresh } from '../lib/images';
 import { fitChars, titleWords } from '../lib/title';
 import { to } from '../lib/paths';
@@ -24,6 +26,8 @@ interface Props {
 const { exhibition, open } = Astro.props;
 const { data, works, cover, code, theme } = exhibition;
 const { Content } = await render(exhibition.entry);
+const FullStatement = exhibition.statement ? (await render(exhibition.statement)).Content : undefined;
+const others = (await getExhibitions()).filter((other) => other.slug !== exhibition.slug);
 
 const heroWords = titleWords(data.title);
 const epigraphWords = data.epigraph?.split(/\s+/) ?? [];
@@ -48,6 +52,7 @@ const hung = await Promise.all(
       tiny: fresh(tiny.src, image),
       preview: fresh(preview.src, image),
       ratio: (image.width / image.height).toFixed(4),
+      note: paragraphs(work.data.philosophy),
     };
   }),
 );
@@ -101,6 +106,7 @@ const facts = [data.medium, data.year].filter(Boolean).join(', ');
           ))
         }
       </h1>
+      <Chips palette={theme?.data.palette} class="hero__chips" />
       <div class="hero__base">
         {data.tagline && <p class="hero__tagline">{data.tagline}</p>}
         <a class="label hero__cue" href="#contents">
@@ -216,7 +222,7 @@ const facts = [data.medium, data.year].filter(Boolean).join(', ');
 
 <section class="rooms" id="works" data-works aria-label="The paintings">
   {
-    hung.map(({ work, Statement, flip, tiny, ratio }) => (
+    hung.map(({ work, Statement, flip, tiny, ratio, note }) => (
       <article
         class:list={['room', `room--${work.data.size}`, { 'room--flip': flip }]}
         id={`work-${work.slug}`}
@@ -278,6 +284,16 @@ const facts = [data.medium, data.year].filter(Boolean).join(', ');
             <div class="prose room__statement" data-statement data-reveal style="--d: .26s">
               <Statement />
             </div>
+            {
+              /* Kept for the viewer, which shows it beside the opened painting. */
+              note.length > 0 && (
+                <template data-note>
+                  {note.map((paragraph) => (
+                    <p>{paragraph}</p>
+                  ))}
+                </template>
+              )
+            }
             <p data-reveal style="--d: .34s">
               <a class="label room__view" href={work.href} data-open>
                 <span class="draw">View the painting</span>
@@ -300,6 +316,23 @@ const facts = [data.medium, data.year].filter(Boolean).join(', ');
     ))
   }
 </nav>
+
+{
+  FullStatement && (
+    <section class="statement" id="statement">
+      <header class="statement__head" data-reveal>
+        <Ink seed={9} class="statement__ink" />
+        <p class="label">Collection statement</p>
+        <p class="statement__title">
+          <Title text={data.title} />
+        </p>
+      </header>
+      <div class="statement__body" data-reveal style="--d: .12s">
+        <FullStatement />
+      </div>
+    </section>
+  )
+}
 
 {theme && <Theme theme={theme} />}
 
@@ -330,12 +363,23 @@ const facts = [data.medium, data.year].filter(Boolean).join(', ');
       <span aria-hidden="true">↑</span>
       <span class="draw">Back to the first painting</span>
     </a>
-    <a class="label" href={to('/about/')}>
-      <span class="draw">About the work</span>
+    <a class="label" href={to('/collections/')}>
+      <span class="draw">All collections</span>
       <span aria-hidden="true">→</span>
     </a>
   </p>
 </section>
+
+{
+  others.length > 0 && (
+    <section class="shelf">
+      <header class="shelf__head" data-reveal>
+        <p class="label">{others.length === 1 ? 'The other collection' : 'Other collections'}</p>
+      </header>
+      <CollectionList exhibitions={others} />
+    </section>
+  )
+}
 
 <dialog
   class:list={['viewer', { 'is-visible': Boolean(current) }]}
@@ -402,6 +446,12 @@ const facts = [data.medium, data.year].filter(Boolean).join(', ');
       <Ink seed={5} class="viewer__ink" />
       <div class="prose viewer__statement" data-statement-out>
         {current && <current.Statement />}
+      </div>
+      <div class="viewer__note" data-note-out hidden={!current || current.note.length === 0}>
+        <p class="label">Philosophy</p>
+        <div class="prose" data-note-body>
+          {current?.note.map((paragraph) => <p>{paragraph}</p>)}
+        </div>
       </div>
       <p class="label viewer__facts">{facts}</p>
       {

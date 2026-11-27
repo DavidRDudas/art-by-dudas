@@ -1,0 +1,20 @@
+---
+// A collection's palette as one band of colour. It is decoration: the colours
+// are named in the collection's theme section.
+interface Props {
+  palette?: { name: string; hex: string }[];
+  class?: string;
+}
+
+const { palette = [], class: className } = Astro.props;
+---
+
+{
+  palette.length > 0 && (
+    <span class:list={['chips', className]} aria-hidden="true">
+      {palette.map((colour) => (
+        <i style={`--c: ${colour.hex}`} />
+      ))}
+    </span>
+  )
+}

@@ -12,6 +12,9 @@
 //
 // - A folder that matches an existing collection updates it: images replace the
 //   ones already on the site, and unfamiliar titles are added as new paintings.
+//   "A Quiet Extinction" and "The Quiet Extinction" count as the same name.
+// - An image that is already in the collection is left alone, whatever its file
+//   is called.
 // - A folder that matches nothing becomes a new collection, hidden as a draft
 //   until you write its text and set `draft: false`.
 //
@@ -51,6 +54,8 @@ function toTitle(name) {
 }
 
 const hash = (file) => createHash('sha1').update(readFileSync(file)).digest('hex');
+// A folder may be named with or without the collection's opening "A" or "The".
+const bare = (slug) => slug.replace(/^(a|an|the)-/, '');
 const quote = (text) => `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 const folders = (dir) =>
   existsSync(dir) ? readdirSync(dir).filter((name) => statSync(join(dir, name)).isDirectory()) : [];
@@ -106,7 +111,8 @@ if (sources.length === 0) {
 
 for (const source of sources) {
   const slug = slugify(source.name);
-  let target = existing.find((dir) => stripOrder(dir) === slug);
+  let target =
+    existing.find((dir) => stripOrder(dir) === slug) ?? existing.find((dir) => bare(stripOrder(dir)) === bare(slug));
   const isNew = !target;
 
   if (isNew) {
@@ -119,6 +125,8 @@ for (const source of sources) {
   const dir = join(CONTENT, target);
   const works = readdirSync(dir).filter((file) => /^\d+.*\.md$/.test(file)).sort(natural);
   let order = Math.max(0, ...works.map((file) => Number.parseInt(file, 10) || 0));
+  // Pictures the collection already has, so the same one is never added twice.
+  const held = new Set(readdirSync(dir).filter((file) => IMAGE.test(file)).map((file) => hash(join(dir, file))));
   const added = [];
   const replaced = [];
 
@@ -130,6 +138,7 @@ for (const source of sources) {
     let work = works.find((entry) => stripOrder(basename(entry, '.md')) === workSlug);
 
     if (!work) {
+      if (held.has(hash(from))) continue;
       order += 1;
       const stem = `${String(order).padStart(2, '0')}-${workSlug}`;
       copyFileSync(from, join(dir, `${stem}${ext}`));

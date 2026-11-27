@@ -16,3 +16,4 @@ Bad/
 # Folders of finished images that `npm run sync` copies into content/.
 # The copies in content/ are what the site uses, so the originals stay out.
 /The Burden of Being/
+/A Quiet Extinction/

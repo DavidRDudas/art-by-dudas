@@ -197,6 +197,39 @@ window.addEventListener('resize', requestFrame, { passive: true });
 if (rooms.length > 0) measureRooms(window.innerHeight, true);
 frame();
 
+/* ---- The home page's opening: one painting gives way to the next ---- */
+
+const slides = Array.from(document.querySelectorAll<HTMLElement>('[data-slide]'));
+
+if (slides.length > 1 && !reduce) {
+  const plates = Array.from(document.querySelectorAll<HTMLElement>('[data-slide-plate]'));
+  let at = 0;
+  let timer = 0;
+  let inView = true;
+
+  const turn = async () => {
+    // Once the lights are up on a painting, it stays until the page moves on.
+    if (hero?.classList.contains('is-lit')) return;
+    const next = (at + 1) % slides.length;
+    // Wait for the next painting, so it never fades in half-loaded.
+    await slides[next].querySelector('img')?.decode().catch(() => undefined);
+    slides.forEach((slide, i) => slide.classList.toggle('is-on', i === next));
+    plates.forEach((plate, i) => plate.classList.toggle('is-on', i === next));
+    at = next;
+  };
+
+  const run = () => {
+    window.clearInterval(timer);
+    if (inView && !document.hidden) timer = window.setInterval(turn, 6500);
+  };
+
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    run();
+  }).observe(slides[0].parentElement!);
+  document.addEventListener('visibilitychange', run);
+}
+
 /* ---- The "View" disc that follows the pointer over a painting ---- */
 
 const disc = document.querySelector<HTMLElement>('[data-cursor-dot]');

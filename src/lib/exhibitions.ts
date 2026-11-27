@@ -26,6 +26,8 @@ export interface Exhibition {
   works: Work[];
   cover?: Work;
   theme?: CollectionEntry<'themes'>;
+  /** The full statement shown after the paintings, when the collection has one. */
+  statement?: CollectionEntry<'statements'>;
   data: CollectionEntry<'exhibitions'>['data'];
 }
 
@@ -52,10 +54,21 @@ const WORDS = [
   'Nineteen', 'Twenty',
 ];
 
-/** "Nine works", "One work", "24 works" */
-export function countWorks(n: number): string {
+/** "Nine works", "One collection", "24 works" */
+export function count(n: number, one: string, many = `${one}s`): string {
   const word = WORDS[n] ?? String(n);
-  return `${word} ${n === 1 ? 'work' : 'works'}`;
+  return `${word} ${n === 1 ? one : many}`;
+}
+
+/** "Nine works", "One work", "24 works" */
+export const countWorks = (n: number) => count(n, 'work');
+
+/** Splits text written with blank lines between paragraphs. */
+export function paragraphs(text?: string): string[] {
+  return (text ?? '')
+    .split(/\n\s*\n/)
+    .map((paragraph) => paragraph.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
 }
 
 /** Turns a theme's colours into CSS variables for the page. */
@@ -80,9 +93,10 @@ export function getExhibitions(): Promise<Exhibition[]> {
 }
 
 async function load(): Promise<Exhibition[]> {
-  const [exhibitionEntries, themeEntries, workEntries] = await Promise.all([
+  const [exhibitionEntries, themeEntries, statementEntries, workEntries] = await Promise.all([
     getCollection('exhibitions'),
     getCollection('themes'),
+    getCollection('statements'),
     getCollection('works'),
   ]);
 
@@ -121,6 +135,7 @@ async function load(): Promise<Exhibition[]> {
         works,
         cover: works.find((work) => work.file === entry.data.cover) ?? works[0],
         theme: themeEntries.find((theme) => theme.id.startsWith(`${dir}/`)),
+        statement: statementEntries.find((statement) => statement.id.startsWith(`${dir}/`)),
         data: entry.data,
       };
     })

@@ -3,7 +3,6 @@
 import Base from '../../../layouts/Base.astro';
 import Exhibition from '../../../components/Exhibition.astro';
 import { getExhibitions, themeStyle } from '../../../lib/exhibitions';
-import { to } from '../../../lib/paths';
 
 export async function getStaticPaths() {
   const exhibitions = await getExhibitions();
@@ -22,10 +21,8 @@ const { data } = exhibition;
   description={data.tagline ? `${data.title}. ${data.tagline}` : undefined}
   image={exhibition.cover?.data.image}
   theme={themeStyle(exhibition.theme)}
+  wall={exhibition.theme?.data.colours?.wall}
   hero
 >
   <Exhibition exhibition={exhibition} />
-  <p class="shelf shelf--link">
-    <a class="label" href={to('/collections/')}><span class="draw">All collections</span></a>
-  </p>
 </Base>

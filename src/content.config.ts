@@ -6,6 +6,7 @@ import { z } from 'astro/zod';
 //
 //   content/collections/001-the-burden-of-being/collection.md   <- the collection
 //   content/collections/001-the-burden-of-being/theme.md        <- its theme (optional)
+//   content/collections/001-the-burden-of-being/statement.md    <- its full statement (optional)
 //   content/collections/001-the-burden-of-being/01-title.md     <- one per painting
 //   content/collections/001-the-burden-of-being/01-title.png
 //   content/about.md
@@ -18,6 +19,9 @@ const exhibitions = defineCollection({
   schema: z.object({
     title: z.string(),
     tagline: z.string().optional(),
+    // What the collection is about in one line, and the subjects it covers.
+    premise: z.string().optional(),
+    concerns: z.string().optional(),
     epigraph: z.string().optional(),
     year: z.number().int(),
     released: z.coerce.date().optional(),
@@ -52,10 +56,15 @@ const themes = defineCollection({
   }),
 });
 
+const statements = defineCollection({
+  loader: glob({ base: './content/collections', pattern: '*/statement.md', generateId: id }),
+  schema: z.object({}),
+});
+
 const works = defineCollection({
   loader: glob({
     base: './content/collections',
-    pattern: ['*/*.md', '!*/collection.md', '!*/theme.md'],
+    pattern: ['*/*.md', '!*/collection.md', '!*/theme.md', '!*/statement.md'],
     generateId: id,
   }),
   schema: ({ image }) =>
@@ -66,6 +75,8 @@ const works = defineCollection({
       alt: z.string(),
       // How much wall the painting takes in the gallery.
       size: z.enum(['large', 'medium', 'small']).default('medium'),
+      // A longer note on the painting's meaning, shown when it is opened.
+      philosophy: z.string().optional(),
       medium: z.string().optional(),
       year: z.number().int().optional(),
     }),
@@ -79,4 +90,4 @@ const pages = defineCollection({
   }),
 });
 
-export const collections = { exhibitions, themes, works, pages };
+export const collections = { exhibitions, themes, statements, works, pages };

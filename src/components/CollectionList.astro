@@ -1,8 +1,9 @@
 ---
-// The archive: one row per collection, newest first.
+// The archive: one row per collection, newest first, each in its own colours.
 import Painting from './Painting.astro';
 import Title from './Title.astro';
-import { countWorks, type Exhibition } from '../lib/exhibitions';
+import Chips from './Chips.astro';
+import { countWorks, themeStyle, type Exhibition } from '../lib/exhibitions';
 
 interface Props {
   exhibitions: Exhibition[];
@@ -14,12 +15,13 @@ const { exhibitions } = Astro.props;
 <ol class="archive" reversed>
   {
     exhibitions.map((exhibition) => (
-      <li data-reveal>
+      <li data-reveal data-palette style={themeStyle(exhibition.theme)}>
         <a class="archive__row" href={exhibition.href}>
           <span class="label archive__no">No. {exhibition.code}</span>
           <span class="archive__main">
             <span class="archive__title"><Title text={exhibition.data.title} /></span>
             {exhibition.data.tagline && <span class="archive__tagline">{exhibition.data.tagline}</span>}
+            <Chips palette={exhibition.theme?.data.palette} class="archive__chips" />
           </span>
           <span class="label archive__meta">
             {exhibition.data.year} <span class="dot">·</span> {countWorks(exhibition.works.length)}
