@@ -38,6 +38,8 @@ const themes = defineCollection({
   schema: z.object({
     name: z.string(),
     motto: z.string().optional(),
+    // The address name of an earlier collection whose theme this one continues.
+    continues: z.string().optional(),
     colours: z
       .object({
         wall: colour.optional(),

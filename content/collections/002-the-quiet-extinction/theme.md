@@ -1,8 +1,11 @@
 ---
 # The theme of this collection. Everything here is optional: a collection
 # without a theme.md simply has no theme section.
-name: Ontological Grotesque
-motto: The horror of being, rather than the horror of what might be.
+name: Institutional Grotesque
+motto: Preservation is not participation.
+# The earlier collection whose theme this one continues (its address name).
+# A line in the theme section links back to it. Leave out if there is none.
+continues: the-burden-of-being
 
 # The colours this collection's pages are painted in.
 colours:

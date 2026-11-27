@@ -4,7 +4,7 @@
 import { render, type CollectionEntry } from 'astro:content';
 import Ink from './Ink.astro';
 import Title from './Title.astro';
-import { toRoman } from '../lib/exhibitions';
+import { getExhibitions, toRoman } from '../lib/exhibitions';
 import { fitChars } from '../lib/title';
 
 interface Props {
@@ -13,13 +13,27 @@ interface Props {
 
 const { theme } = Astro.props;
 const { Content } = await render(theme);
-const { name, motto, principles, lineage, palette } = theme.data;
+const { name, motto, continues, principles, lineage, palette } = theme.data;
+
+// The earlier collection this theme grows out of, when it names one.
+const earlier = continues
+  ? (await getExhibitions()).find((exhibition) => exhibition.slug === continues || exhibition.dir === continues)
+  : undefined;
 ---
 
 <section class="theme" id="theme">
   <header class="theme__head" style={`--chars: ${fitChars(name)}`}>
     <p class="label theme__label" data-reveal>
       <span>The theme of this collection</span>
+      {
+        earlier?.theme && (
+          <a class="theme__continues" href={`${earlier.href}#theme`}>
+            <span class="draw">
+              Continues {earlier.theme.data.name}, from {earlier.data.title}
+            </span>
+          </a>
+        )
+      }
     </p>
     <h2 class="theme__title" data-reveal style="--d: .08s">
       <Title text={name} />

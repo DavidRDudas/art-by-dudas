@@ -134,7 +134,11 @@ colours:
   mark: "#683A38"    # ink marks
 ```
 
-Leave any of them out to keep the default. The `palette` list is shown as a
+`continues` is optional. Give it the address name of an earlier collection, such
+as `the-burden-of-being`, and the theme section links back to that collection's
+theme.
+
+Leave any of the colours out to keep the default. The `palette` list is shown as a
 band of colour on the collection's opening screen, on the home page and in the
 list of collections, and in full in the theme section.
 
