@@ -1,0 +1,12 @@
+---
+// A title with its small connecting words in italic: The Burden *of* Being.
+import { titleWords } from '../lib/title';
+
+interface Props {
+  text: string;
+}
+
+const words = titleWords(Astro.props.text);
+---
+
+{words.map((word, index) => <>{index > 0 && ' '}{word.soft ? <em>{word.text}</em> : word.text}</>)}

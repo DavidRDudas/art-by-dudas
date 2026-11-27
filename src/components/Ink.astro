@@ -1,0 +1,28 @@
+---
+// A single dry-brush ink mark, used as a divider. The shape is roughened by an
+// SVG filter so no two marks on a page look the same.
+interface Props {
+  seed?: number;
+  class?: string;
+}
+const { seed = 1, class: className } = Astro.props;
+const filterId = `ink-${seed}`;
+---
+
+<svg
+  class:list={['ink', className]}
+  viewBox="0 0 400 16"
+  preserveAspectRatio="none"
+  aria-hidden="true"
+  focusable="false"
+>
+  <filter id={filterId} x="-2%" y="-80%" width="104%" height="260%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.018 0.9" numOctaves="2" seed={seed} result="noise"></feTurbulence>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="9" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+  </filter>
+  <path
+    filter={`url(#${filterId})`}
+    fill="currentColor"
+    d="M2 7.2C40 5.6 96 8.9 168 6.4S318 5.2 398 7.6c1 .1 1 1.7 0 1.8-74 3.4-150 1.2-226 2.6S52 10.9 3 10.1C1 10 .6 7.4 2 7.2Z"
+  ></path>
+</svg>

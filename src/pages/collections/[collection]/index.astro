@@ -1,0 +1,30 @@
+---
+// The permanent address of one collection.
+import Base from '../../../layouts/Base.astro';
+import Exhibition from '../../../components/Exhibition.astro';
+import { getExhibitions, themeStyle } from '../../../lib/exhibitions';
+
+export async function getStaticPaths() {
+  const exhibitions = await getExhibitions();
+  return exhibitions.map((exhibition) => ({
+    params: { collection: exhibition.slug },
+    props: { exhibition },
+  }));
+}
+
+const { exhibition } = Astro.props;
+const { data } = exhibition;
+---
+
+<Base
+  title={data.title}
+  description={data.tagline ? `${data.title}. ${data.tagline}` : undefined}
+  image={exhibition.cover?.data.image}
+  theme={themeStyle(exhibition.theme)}
+  hero
+>
+  <Exhibition exhibition={exhibition} />
+  <p class="shelf shelf--link">
+    <a class="label" href="/collections/"><span class="draw">All collections</span></a>
+  </p>
+</Base>

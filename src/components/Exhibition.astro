@@ -1,0 +1,415 @@
+---
+// A whole collection as one continuous walk: the opening, the epigraph, the
+// statement and list of works, then a room for every painting, then the theme
+// behind them. It also holds the viewer that a painting opens into, so moving
+// between paintings never reloads the page.
+import { render } from 'astro:content';
+import { getImage } from 'astro:assets';
+import Painting from './Painting.astro';
+import Ink from './Ink.astro';
+import Theme from './Theme.astro';
+import Title from './Title.astro';
+import { countWorks, type Exhibition, type Work } from '../lib/exhibitions';
+import { fresh } from '../lib/images';
+import { fitChars, titleWords } from '../lib/title';
+import { site } from '../site';
+
+interface Props {
+  exhibition: Exhibition;
+  /** The painting to show opened, when the page is that painting's own address. */
+  open?: Work;
+}
+
+const { exhibition, open } = Astro.props;
+const { data, works, cover, code, theme } = exhibition;
+const { Content } = await render(exhibition.entry);
+
+const heroWords = titleWords(data.title);
+const epigraphWords = data.epigraph?.split(/\s+/) ?? [];
+const two = (n: number) => String(n).padStart(2, '0');
+
+const ROOM_SIZES = '(min-width: 900px) 84vw, 100vw';
+const VIEW_SIZES = '(min-width: 900px) 68vw, 100vw';
+
+const hung = await Promise.all(
+  works.map(async (work, index) => {
+    const { image } = work.data;
+    const { Content: Statement } = await render(work.entry);
+    const [tiny, preview] = await Promise.all([
+      getImage({ src: image, width: 48, format: 'webp', quality: 45 }),
+      getImage({ src: image, width: 720, format: 'webp', quality: 78 }),
+    ]);
+    return {
+      work,
+      Statement,
+      // The words sit on alternate sides from one room to the next.
+      flip: index % 2 === 1,
+      tiny: fresh(tiny.src, image),
+      preview: fresh(preview.src, image),
+      ratio: (image.width / image.height).toFixed(4),
+    };
+  }),
+);
+
+const openIndex = open ? works.findIndex((work) => work.slug === open.slug) : -1;
+const current = openIndex >= 0 ? hung[openIndex] : undefined;
+const previous = openIndex > 0 ? works[openIndex - 1] : undefined;
+const next = openIndex >= 0 ? works[openIndex + 1] : undefined;
+const last = works[works.length - 1];
+const step = (work?: Work) => (work ? `${work.numeral} · ${work.data.title}` : '');
+const facts = [data.medium, data.year].filter(Boolean).join(', ');
+---
+
+<section
+  class="hero"
+  data-hero
+  style={`--pos: ${data.coverPosition ?? '50% 30%'}; --chars: ${fitChars(data.title)}`}
+>
+  <div class="hero__stage">
+    {
+      cover && (
+        <div class="hero__art">
+          <Painting
+            image={cover.data.image}
+            alt=""
+            sizes="100vw"
+            loading={open ? 'lazy' : 'eager'}
+            fetchpriority={open ? undefined : 'high'}
+          />
+        </div>
+      )
+    }
+    <div class="hero__veil"></div>
+
+    <div class="hero__copy">
+      <p class="label hero__kicker">
+        {theme && <span>{theme.data.name}</span>}
+        <span>
+          Collection No. {code} <b class="dot">·</b> {data.year}
+        </span>
+      </p>
+      <h1 class="hero__title" aria-label={data.title}>
+        {
+          heroWords.map((word, index) => (
+            <>
+              {index > 0 && ' '}
+              <span class="hero__word" aria-hidden="true">
+                <span style={`--i: ${index}`}>{word.soft ? <em>{word.text}</em> : word.text}</span>
+              </span>
+            </>
+          ))
+        }
+      </h1>
+      <div class="hero__base">
+        {data.tagline && <p class="hero__tagline">{data.tagline}</p>}
+        <a class="label hero__cue" href="#contents">
+          <span>{countWorks(works.length)}</span>
+          <i aria-hidden="true"></i>
+        </a>
+      </div>
+    </div>
+
+    {
+      cover && (
+        <a class="label hero__plate" href={cover.href} data-open-work={cover.slug}>
+          {cover.numeral} <span class="dot">·</span> {cover.data.title}
+        </a>
+      )
+    }
+  </div>
+</section>
+
+{
+  data.epigraph && (
+    <section class="epigraph">
+      <Ink seed={3} class="epigraph__ink" />
+      <blockquote data-scrub>
+        <p>
+          {epigraphWords.map((word) => (
+            <>
+              <span class="w">{word}</span>{' '}
+            </>
+          ))}
+        </p>
+      </blockquote>
+    </section>
+  )
+}
+
+<section class="contents" id="contents">
+  <div class="contents__lead">
+    <p class="label" data-reveal>
+      Collection No. {code} <span class="dot">·</span> {data.year}
+    </p>
+    <div class="prose prose--lead" data-reveal style="--d: .1s">
+      <Content />
+    </div>
+    <dl class="facts" data-reveal style="--d: .2s">
+      {
+        theme && (
+          <div>
+            <dt class="label">Theme</dt>
+            <dd>
+              <a href="#theme">
+                <span class="draw">{theme.data.name}</span>
+              </a>
+            </dd>
+          </div>
+        )
+      }
+      {
+        data.medium && (
+          <div>
+            <dt class="label">Medium</dt>
+            <dd>{data.medium}</dd>
+          </div>
+        )
+      }
+      {
+        data.style && (
+          <div>
+            <dt class="label">Style</dt>
+            <dd>{data.style}</dd>
+          </div>
+        )
+      }
+    </dl>
+  </div>
+
+  <nav class="index" aria-label="The works in this collection" data-index>
+    <p class="label index__head" data-reveal>
+      <span>{countWorks(works.length)}</span>
+      <span>{two(1)} — {two(works.length)}</span>
+    </p>
+    <div class="index__body">
+      <ol class="index__list">
+        {
+          hung.map(({ work }, index) => (
+            <li data-reveal style={`--d: ${(0.05 + index * 0.045).toFixed(3)}s`}>
+              <a class="index__row" href={`#work-${work.slug}`} data-index-row={index}>
+                <span class="index__n">{work.numeral}</span>
+                <span class="index__title">{work.data.title}</span>
+                {work.data.subject && <span class="index__subject">{work.data.subject}</span>}
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+      <div class="index__preview" data-index-preview aria-hidden="true">
+        {
+          hung.map(({ preview }, index) => (
+            <img
+              class:list={{ 'is-on': index === 0 }}
+              data-src={preview}
+              alt=""
+              width="720"
+              height="480"
+              decoding="async"
+            />
+          ))
+        }
+      </div>
+    </div>
+  </nav>
+</section>
+
+<section class="rooms" id="works" data-works aria-label="The paintings">
+  {
+    hung.map(({ work, Statement, flip, tiny, ratio }) => (
+      <article
+        class:list={['room', `room--${work.data.size}`, { 'room--flip': flip }]}
+        id={`work-${work.slug}`}
+        style={`--ratio: ${ratio}`}
+        data-room
+        data-work={work.slug}
+        data-numeral={work.numeral}
+        data-title={work.data.title}
+        data-subject={work.data.subject ?? ''}
+        data-href={work.href}
+        data-lq={tiny}
+      >
+        <div class="room__pin">
+          <div class="room__stage">
+            <div class="room__glow" style={`background-image: url(${tiny})`} aria-hidden="true" />
+            <figure class="room__figure">
+              <a
+                class="work__link"
+                href={work.href}
+                style={`background-image: url(${tiny})`}
+                data-open
+                data-cursor
+                aria-label={`${work.numeral}. ${work.data.title}`}
+              >
+                <Painting image={work.data.image} alt={work.data.alt} sizes={ROOM_SIZES} class="work__img" />
+              </a>
+              <figcaption class="room__plate">
+                <span class="label">
+                  {work.numeral} <span class="dot">·</span> {work.data.title}
+                </span>
+                <span class="label room__count">
+                  {two(work.order)} / {two(works.length)}
+                </span>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div class="room__text">
+          <div class="room__words" data-room-words>
+            <p class="room__numeral" data-reveal>
+              {work.numeral}
+            </p>
+            <h2 class="room__title" data-reveal style="--d: .07s">
+              <a href={work.href} data-open>
+                <Title text={work.data.title} />
+              </a>
+            </h2>
+            {
+              work.data.subject && (
+                <p class="room__subject" data-reveal style="--d: .14s">
+                  {work.data.subject}
+                </p>
+              )
+            }
+            <div data-reveal style="--d: .2s">
+              <Ink seed={20 + work.order} class="room__ink" />
+            </div>
+            <div class="prose room__statement" data-statement data-reveal style="--d: .26s">
+              <Statement />
+            </div>
+            <p data-reveal style="--d: .34s">
+              <a class="label room__view" href={work.href} data-open>
+                <span class="draw">View the painting</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            </p>
+          </div>
+        </div>
+      </article>
+    ))
+  }
+</section>
+
+<nav class="rail" data-rail aria-label="Paintings in this collection">
+  {
+    works.map((work) => (
+      <a href={`#work-${work.slug}`} data-rail-link={work.slug} title={work.data.title}>
+        {work.numeral}
+      </a>
+    ))
+  }
+</nav>
+
+{theme && <Theme theme={theme} />}
+
+<section class="coda">
+  <div data-reveal>
+    <Ink seed={7} class="coda__ink" />
+  </div>
+  <p class="label" data-reveal>End of Collection No. {code}</p>
+  <p class="coda__title" data-reveal style="--d: .1s">
+    <Title text={data.title} />
+  </p>
+  <ol class="strip" data-reveal style="--d: .2s">
+    {
+      works.map((work) => (
+        <li>
+          <a href={work.href} data-open-work={work.slug} aria-label={`${work.numeral}. ${work.data.title}`}>
+            <span class="strip__img">
+              <Painting image={work.data.image} alt="" sizes="(min-width: 900px) 9vw, 18vw" />
+            </span>
+            <span class="label">{work.numeral}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+  <p class="coda__links" data-reveal style="--d: .3s">
+    <a class="label" href="#works">
+      <span aria-hidden="true">↑</span>
+      <span class="draw">Back to the first painting</span>
+    </a>
+    <a class="label" href="/about/">
+      <span class="draw">About the work</span>
+      <span aria-hidden="true">→</span>
+    </a>
+  </p>
+</section>
+
+<dialog
+  class:list={['viewer', { 'is-visible': Boolean(current) }]}
+  open={Boolean(current)}
+  aria-label="Painting"
+  data-viewer
+  data-index={openIndex}
+  data-home={exhibition.href}
+  data-collection={data.title}
+  data-last={last.numeral}
+  data-sizes={VIEW_SIZES}
+>
+  <div class="viewer__wash"></div>
+
+  <div class="viewer__main">
+    <div class="viewer__bar">
+      <a
+        class="label viewer__back"
+        href={current ? `${exhibition.href}#work-${current.work.slug}` : exhibition.href}
+        data-close
+      >
+        <span aria-hidden="true">←</span>
+        {data.title}
+      </a>
+      <p class="label viewer__count" data-count>
+        {current ? `${current.work.numeral} / ${last.numeral}` : ''}
+      </p>
+    </div>
+
+    <div class="viewer__stage" data-stage tabindex="-1" autofocus>
+      {
+        current && (
+          <div class="viewer__frame" style={`--ratio: ${current.ratio}; background-image: url(${current.tiny})`}>
+            <Painting
+              image={current.work.data.image}
+              alt={current.work.data.alt}
+              sizes={VIEW_SIZES}
+              loading="eager"
+              fetchpriority="high"
+              class="viewer__img"
+            />
+          </div>
+        )
+      }
+    </div>
+
+    <div class="viewer__nav">
+      <a class="label viewer__step" href={previous?.href} hidden={!previous} data-prev rel="prev">
+        <span aria-hidden="true">←</span>
+        <span data-prev-label>{step(previous)}</span>
+      </a>
+      <a class="label viewer__step viewer__step--next" href={next?.href} hidden={!next} data-next rel="next">
+        <span data-next-label>{step(next)}</span>
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
+  </div>
+
+  <aside class="viewer__panel">
+    <div class="viewer__panel-in" data-panel>
+      <p class="viewer__numeral" data-numeral>{current?.work.numeral}</p>
+      <h2 class="viewer__title" data-title>{current && <Title text={current.work.data.title} />}</h2>
+      <p class="viewer__subject" data-subject>{current?.work.data.subject}</p>
+      <Ink seed={5} class="viewer__ink" />
+      <div class="prose viewer__statement" data-statement-out>
+        {current && <current.Statement />}
+      </div>
+      <p class="label viewer__facts">{facts}</p>
+      {
+        site.contactEmail && (
+          <a class="label viewer__inquire" data-inquire={site.contactEmail} href={`mailto:${site.contactEmail}`}>
+            <span class="draw">Inquire about this work</span>
+          </a>
+        )
+      }
+    </div>
+  </aside>
+</dialog>

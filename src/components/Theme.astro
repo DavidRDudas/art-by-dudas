@@ -1,0 +1,103 @@
+---
+// The theme behind a collection: its idea, its rules, its lineage and its palette.
+// Shown after the paintings, so the work is seen before it is explained.
+import { render, type CollectionEntry } from 'astro:content';
+import Ink from './Ink.astro';
+import Title from './Title.astro';
+import { toRoman } from '../lib/exhibitions';
+import { fitChars } from '../lib/title';
+
+interface Props {
+  theme: CollectionEntry<'themes'>;
+}
+
+const { theme } = Astro.props;
+const { Content } = await render(theme);
+const { name, motto, principles, lineage, palette } = theme.data;
+---
+
+<section class="theme" id="theme">
+  <header class="theme__head" style={`--chars: ${fitChars(name)}`}>
+    <p class="label theme__label" data-reveal>
+      <span>The theme of this collection</span>
+    </p>
+    <h2 class="theme__title" data-reveal style="--d: .08s">
+      <Title text={name} />
+    </h2>
+    {
+      motto && (
+        <div class="theme__motto" data-reveal style="--d: .18s">
+          <Ink seed={11} class="theme__ink" />
+          <p>{motto}</p>
+        </div>
+      )
+    }
+  </header>
+
+  <div class="block essay" data-reveal>
+    <Content />
+  </div>
+
+  {
+    principles.length > 0 && (
+      <div class="block">
+        <h3 class="label block__head" data-reveal>
+          <span>The rules</span>
+          <span>{toRoman(1)} — {toRoman(principles.length)}</span>
+        </h3>
+        <ol class="rules">
+          {principles.map((principle, index) => (
+            <li data-reveal>
+              <span class="rules__n" aria-hidden="true">
+                {toRoman(index + 1)}
+              </span>
+              <div>
+                <p class="rules__rule">{principle.rule}</p>
+                {principle.note && <p class="rules__note">{principle.note}</p>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    )
+  }
+
+  {
+    lineage.length > 0 && (
+      <div class="block">
+        <h3 class="label block__head" data-reveal>
+          <span>Lineage</span>
+        </h3>
+        <ul class="lineage">
+          {lineage.map((entry, index) => (
+            <li data-reveal style={`--d: ${(index * 0.07).toFixed(2)}s`}>
+              <p class="label">{entry.artist}</p>
+              <p class="lineage__principle">{entry.principle}</p>
+              {entry.note && <p class="lineage__note">{entry.note}</p>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+
+  {
+    palette.length > 0 && (
+      <div class="block">
+        <h3 class="label block__head" data-reveal>
+          <span>The palette</span>
+          <span>{palette.length} colours</span>
+        </h3>
+        <ul class="swatches" data-reveal style={`--count: ${palette.length}`}>
+          {palette.map((colour) => (
+            <li>
+              <div class="swatch__chip" style={`--c: ${colour.hex}`} />
+              <p class="swatch__name">{colour.name}</p>
+              <p class="label swatch__hex">{colour.hex}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+</section>

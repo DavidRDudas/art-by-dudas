@@ -1,0 +1,33 @@
+---
+// The permanent address of one painting. It is the collection page with that
+// painting already opened, so closing it leaves you standing in the collection.
+import Base from '../../../layouts/Base.astro';
+import Exhibition from '../../../components/Exhibition.astro';
+import { getExhibitions, themeStyle } from '../../../lib/exhibitions';
+
+export async function getStaticPaths() {
+  const exhibitions = await getExhibitions();
+  return exhibitions.flatMap((exhibition) =>
+    exhibition.works.map((work) => ({
+      params: { collection: exhibition.slug, work: work.slug },
+      props: { exhibition, work },
+    })),
+  );
+}
+
+const { exhibition, work } = Astro.props;
+const { data } = work;
+---
+
+<Base
+  title={`${data.title} · ${exhibition.data.title}`}
+  description={data.subject ? `${data.title}. ${data.subject}.` : data.title}
+  image={data.image}
+  theme={themeStyle(exhibition.theme)}
+  hero
+>
+  <Exhibition exhibition={exhibition} open={work} />
+  <p class="shelf shelf--link">
+    <a class="label" href="/collections/"><span class="draw">All collections</span></a>
+  </p>
+</Base>

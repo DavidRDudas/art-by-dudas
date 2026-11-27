@@ -1,0 +1,23 @@
+---
+import Base from '../../layouts/Base.astro';
+import CollectionList from '../../components/CollectionList.astro';
+import { getExhibitions } from '../../lib/exhibitions';
+import { site } from '../../site';
+
+const exhibitions = await getExhibitions();
+---
+
+<Base
+  title="Collections"
+  description={`Every numbered collection from ${site.name}, newest first.`}
+  image={exhibitions[0]?.cover?.data.image}
+>
+  <section class="page">
+    <p class="label">The archive</p>
+    <h1 class="page__title">Collections</h1>
+    <p class="page__lede">Every collection, newest first.</p>
+    <div class="page__body">
+      <CollectionList exhibitions={exhibitions} />
+    </div>
+  </section>
+</Base>

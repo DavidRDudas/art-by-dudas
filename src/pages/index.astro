@@ -1,0 +1,43 @@
+---
+// Home: the most recent collection, followed by the earlier ones.
+import Base from '../layouts/Base.astro';
+import Exhibition from '../components/Exhibition.astro';
+import CollectionList from '../components/CollectionList.astro';
+import { getExhibitions, themeStyle } from '../lib/exhibitions';
+
+const exhibitions = await getExhibitions();
+const current = exhibitions[0];
+// The current collection is the page itself, so only the ones before it are listed.
+const earlier = exhibitions.slice(1);
+---
+
+<Base
+  title={current?.data.title}
+  description={current?.data.tagline ? `${current.data.title}. ${current.data.tagline}` : undefined}
+  image={current?.cover?.data.image}
+  hero={Boolean(current)}
+  theme={themeStyle(current?.theme)}
+>
+  {
+    current ? (
+      <Exhibition exhibition={current} />
+    ) : (
+      <section class="page">
+        <p class="label">In preparation</p>
+        <h1 class="page__title">No collections yet.</h1>
+        <p class="page__lede">Add a collection to the content folder and it will appear here.</p>
+      </section>
+    )
+  }
+
+  {
+    earlier.length > 0 && (
+      <section class="shelf">
+        <header class="shelf__head" data-reveal>
+          <p class="label">Earlier collections</p>
+        </header>
+        <CollectionList exhibitions={earlier} />
+      </section>
+    )
+  }
+</Base>

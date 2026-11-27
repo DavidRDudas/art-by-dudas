@@ -1,0 +1,37 @@
+---
+// The archive: one row per collection, newest first.
+import Painting from './Painting.astro';
+import Title from './Title.astro';
+import { countWorks, type Exhibition } from '../lib/exhibitions';
+
+interface Props {
+  exhibitions: Exhibition[];
+}
+
+const { exhibitions } = Astro.props;
+---
+
+<ol class="archive" reversed>
+  {
+    exhibitions.map((exhibition) => (
+      <li data-reveal>
+        <a class="archive__row" href={exhibition.href}>
+          <span class="label archive__no">No. {exhibition.code}</span>
+          <span class="archive__main">
+            <span class="archive__title"><Title text={exhibition.data.title} /></span>
+            {exhibition.data.tagline && <span class="archive__tagline">{exhibition.data.tagline}</span>}
+          </span>
+          <span class="label archive__meta">
+            {exhibition.data.year} <span class="dot">·</span> {countWorks(exhibition.works.length)}
+            {exhibition.data.draft && <em class="archive__draft"> · Draft</em>}
+          </span>
+          {exhibition.cover && (
+            <span class="archive__thumb">
+              <Painting image={exhibition.cover.data.image} alt="" sizes="(min-width: 820px) 26rem, 100vw" />
+            </span>
+          )}
+        </a>
+      </li>
+    ))
+  }
+</ol>
