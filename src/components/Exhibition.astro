@@ -13,6 +13,7 @@ import Chips from './Chips.astro';
 import CollectionList from './CollectionList.astro';
 import { countWorks, getExhibitions, paragraphs, type Exhibition, type Work } from '../lib/exhibitions';
 import { fresh } from '../lib/images';
+import { glowOf } from '../lib/glow';
 import { fitChars, titleWords } from '../lib/title';
 import { to } from '../lib/paths';
 import { site } from '../site';
@@ -40,9 +41,10 @@ const hung = await Promise.all(
   works.map(async (work, index) => {
     const { image } = work.data;
     const { Content: Statement } = await render(work.entry);
-    const [tiny, preview] = await Promise.all([
+    const [tiny, preview, glow] = await Promise.all([
       getImage({ src: image, width: 48, format: 'webp', quality: 45 }),
       getImage({ src: image, width: 720, format: 'webp', quality: 78 }),
+      glowOf(image),
     ]);
     return {
       work,
@@ -50,6 +52,8 @@ const hung = await Promise.all(
       // The words sit on alternate sides from one room to the next.
       flip: index % 2 === 1,
       tiny: fresh(tiny.src, image),
+      // The cast of light around the painting, as a CSS background.
+      glow: glow ? `url("${glow}")` : 'none',
       preview: fresh(preview.src, image),
       ratio: (image.width / image.height).toFixed(4),
       note: paragraphs(work.data.philosophy),
@@ -222,7 +226,7 @@ const facts = [data.medium, data.year].filter(Boolean).join(', ');
 
 <section class="rooms" id="works" data-works aria-label="The paintings">
   {
-    hung.map(({ work, Statement, flip, tiny, ratio, note }) => (
+    hung.map(({ work, Statement, flip, tiny, glow, ratio, note }) => (
       <article
         class:list={['room', `room--${work.data.size}`, { 'room--flip': flip }]}
         id={`work-${work.slug}`}
@@ -237,7 +241,7 @@ const facts = [data.medium, data.year].filter(Boolean).join(', ');
       >
         <div class="room__pin">
           <div class="room__stage">
-            <div class="room__glow" style={`background-image: url(${tiny})`} aria-hidden="true" />
+            <div class="room__glow" style={`background-image: ${glow}`} aria-hidden="true" />
             <figure class="room__figure">
               <a
                 class="work__link"
@@ -412,7 +416,10 @@ const facts = [data.medium, data.year].filter(Boolean).join(', ');
     <div class="viewer__stage" data-stage tabindex="-1" autofocus>
       {
         current && (
-          <div class="viewer__frame" style={`--ratio: ${current.ratio}; background-image: url(${current.tiny})`}>
+          <div
+            class="viewer__frame"
+            style={`--ratio: ${current.ratio}; --glow: ${current.glow}; background-image: url(${current.tiny})`}
+          >
             <Painting
               image={current.work.data.image}
               alt={current.work.data.alt}

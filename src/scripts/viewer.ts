@@ -94,6 +94,9 @@ export function initViewer() {
     const box = document.createElement('div');
     box.className = 'viewer__frame';
     box.style.setProperty('--ratio', item.ratio);
+    // The same cast of light the painting has in its room.
+    const glow = item.el.querySelector<HTMLElement>('.room__glow')?.style.backgroundImage;
+    if (glow) box.style.setProperty('--glow', glow);
 
     // Until the large image arrives, show what the wall already has.
     const known = thumb && thumb.complete && thumb.naturalWidth > 0 ? thumb.currentSrc : item.lq;

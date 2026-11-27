@@ -319,10 +319,16 @@ html:not(.js) .hero {
   background: var(--wall-deep);
 }
 
+/* Everything that follows the scroll here (the painting drawing back, the
+   veil lifting, the title leaving) only moves or fades a layer of its own.
+   None of it makes the browser draw the painting again. */
 .hero__art {
   position: absolute;
   inset: 0;
   z-index: -3;
+  transform: scale(calc(1.1 - var(--p) * 0.1));
+  transform-origin: var(--pos);
+  will-change: transform;
   animation: lights-up 3.6s 0.1s var(--ease) both;
 }
 
@@ -331,8 +337,6 @@ html:not(.js) .hero {
   height: 100%;
   object-fit: cover;
   object-position: var(--pos);
-  transform: scale(calc(1.1 - var(--p) * 0.1));
-  transform-origin: var(--pos);
 }
 
 /* The dark over the painting: deepest where the title stands. Scrolling lifts it. */
@@ -350,6 +354,7 @@ html:not(.js) .hero {
     color-mix(in srgb, var(--dark) 58%, transparent) 100%
   );
   opacity: calc(1 - var(--p) * 0.97);
+  will-change: opacity;
 }
 
 .hero__copy {
@@ -360,6 +365,7 @@ html:not(.js) .hero {
   container-type: inline-size;
   opacity: calc(1 - var(--p) * 2.8);
   transform: translate3d(0, calc(var(--p) * -12svh), 0);
+  will-change: transform, opacity;
 }
 
 .hero__kicker {
@@ -466,11 +472,10 @@ html:not(.js) .hero {
   left: var(--pad);
   margin: 0 0 -0.5rem -0.85rem;
   padding: 0.55rem 0.85rem 0.5rem;
-  background: color-mix(in srgb, var(--wall-deep) 62%, transparent);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: color-mix(in srgb, var(--wall-deep) 74%, transparent);
   color: var(--text);
   opacity: calc((var(--p) - 0.62) * 3.2);
+  will-change: opacity;
   pointer-events: none;
 }
 
@@ -493,16 +498,24 @@ html:not(.js) .hero {
   margin-top: clamp(1.6rem, 4.6svh, 3rem);
 }
 
+/* Only the painting that is showing is drawn. One that has faded out is put
+   away, and those still to come are not fetched until their turn is near. */
 .hero__slide {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 2.8s var(--ease);
-  animation: drift 26s ease-in-out infinite alternate;
+  visibility: hidden;
+  transition:
+    opacity 2.8s var(--ease),
+    visibility 0s 2.8s;
+  animation: drift 26s ease-in-out infinite alternate paused;
 }
 
 .hero__slide.is-on {
   opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+  animation-play-state: running;
 }
 
 .hero--front .hero__plate {
@@ -914,7 +927,19 @@ main:has(> .doors:last-child) + .colophon {
 .room {
   --e: 1;
   --t: 0;
+  /* How large the painting hangs: as tall as --h allows, as wide as the screen allows. */
+  --h: 78svh;
+  --edge: clamp(0.75rem, 3.2vw, 3.5rem);
+  --w: min(100vw - 2 * var(--edge), calc(var(--h) * var(--ratio)));
   position: relative;
+}
+
+.room--large {
+  --h: 85svh;
+}
+
+.room--small {
+  --h: 70svh;
 }
 
 .room + .room {
@@ -925,7 +950,6 @@ main:has(> .doors:last-child) + .colophon {
   position: sticky;
   top: 0;
   height: 100svh;
-  overflow: clip;
 }
 
 /* The painting and its light move together: forward as the room arrives,
@@ -938,20 +962,32 @@ main:has(> .doors:last-child) + .colophon {
   isolation: isolate;
   opacity: calc(1 - var(--t) * 0.84);
   transform: scale(calc((0.94 + 0.06 * var(--e)) * (1 - 0.035 * var(--t))));
+}
+
+/* The rooms near the screen are given layers of their own, so that following
+   the scroll only moves and fades them and nothing has to be drawn again. */
+.room.is-near :is(.room__stage, .room__plate) {
   will-change: transform, opacity;
 }
 
-/* Each painting lights its own room: a soft cast of its colours on the wall. */
+.room.is-near .room__words::before {
+  will-change: opacity;
+}
+
+/* Each painting lights its own room: a soft cast of its colours on the wall.
+   The picture is made already blurred and faded (see src/lib/glow.ts). */
 .room__glow {
   position: absolute;
-  inset: -14%;
+  top: 50%;
+  left: 50%;
   z-index: -1;
-  background: center / cover no-repeat;
-  filter: blur(60px) saturate(1.7) brightness(1.15);
+  /* Sized from the painting, so the light keeps its shape on any screen. */
+  width: calc(var(--w) * 1.7);
+  aspect-ratio: var(--ratio);
+  translate: -50% -51%;
+  background: center / 100% 100% no-repeat;
   opacity: 0.62;
-  -webkit-mask-image: radial-gradient(ellipse 60% 62% at 50% 48%, #000 18%, transparent 76%);
-  mask-image: radial-gradient(ellipse 60% 62% at 50% 48%, #000 18%, transparent 76%);
-  transition: opacity 2.4s var(--ease);
+  transition: opacity 1.6s var(--ease);
 }
 
 .js .room:not(.is-in) .room__glow {
@@ -960,19 +996,9 @@ main:has(> .doors:last-child) + .colophon {
 
 /* A painting is shown whole, as large as the screen allows. */
 .room__figure {
-  --h: 78svh;
-  --edge: clamp(0.75rem, 3.2vw, 3.5rem);
   display: grid;
   gap: clamp(0.7rem, 1.7svh, 1.1rem);
-  width: min(100vw - 2 * var(--edge), calc(var(--h) * var(--ratio)));
-}
-
-.room--large .room__figure {
-  --h: 85svh;
-}
-
-.room--small .room__figure {
-  --h: 70svh;
+  width: var(--w);
 }
 
 .work__link {
@@ -992,26 +1018,21 @@ main:has(> .doors:last-child) + .colophon {
   object-fit: cover;
 }
 
-/* Each painting is uncovered once, as you reach it. */
-.js .work__link {
-  clip-path: inset(10% 7%);
-  transition: clip-path 2s var(--ease-out);
-}
-
-.js .room.is-in .work__link {
-  clip-path: inset(-9rem);
-}
-
+/* A painting is shown the moment it has arrived, so it is already sharp when
+   its room comes up the screen. Reaching the room only lets it settle. */
 .js .work__img {
   opacity: 0;
-  transform: scale(1.12);
+  transform: scale(1.05);
   transition:
-    opacity 1.3s var(--ease),
-    transform 2.6s var(--ease-out);
+    opacity 0.6s var(--ease),
+    transform 1.8s var(--ease-out);
 }
 
-.js .room.is-in .work__img.is-loaded {
+.js .work__img.is-loaded {
   opacity: 1;
+}
+
+.js .room.is-in .work__img {
   transform: none;
 }
 
@@ -1020,7 +1041,6 @@ main:has(> .doors:last-child) + .colophon {
   transition-duration: 1.2s, 1.8s;
 }
 
-.room.is-instant .work__link,
 .room.is-instant .work__img,
 .room.is-instant .room__glow {
   transition: none !important;
@@ -1351,11 +1371,10 @@ html:not(.js) .room__text {
 .viewer__frame::before {
   content: '';
   position: absolute;
-  inset: -16%;
+  inset: -22%;
   z-index: -1;
-  background: inherit;
-  filter: blur(64px) saturate(1.6);
-  opacity: 0.42;
+  background: var(--glow, none) center / 100% 100% no-repeat;
+  opacity: 0.5;
   pointer-events: none;
 }
 
@@ -2110,10 +2129,10 @@ html:not(.js) .room__text {
 
 .js [data-reveal] {
   opacity: 0;
-  transform: translate3d(0, 1.6rem, 0);
+  transform: translate3d(0, 1.1rem, 0);
   transition:
-    opacity 1.3s var(--ease) var(--d, 0s),
-    transform 1.5s var(--ease) var(--d, 0s);
+    opacity 0.85s var(--ease) var(--d, 0s),
+    transform 1s var(--ease) var(--d, 0s);
 }
 
 .js [data-reveal].is-in {
@@ -2197,12 +2216,8 @@ html:not(.js) .room__text {
     transform: none;
   }
 
-  .js .work__link {
-    clip-path: none;
-  }
-
   .js .work__img,
-  .hero__art img {
+  .hero__art {
     transform: none;
   }
 

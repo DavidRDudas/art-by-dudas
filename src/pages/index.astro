@@ -60,11 +60,11 @@ const words = site.name.split(' ');
 
   {
     slides.length > 0 && (
-      <section class="hero hero--front" data-hero style={`--chars: ${site.name.length}`}>
+      <section class="hero hero--front" data-hero style={`--chars: ${site.name.length}; --pos: 50% 40%`}>
         <div class="hero__stage">
           <div class="hero__art">
             {slides.map((slide, index) => (
-              <div class:list={['hero__slide', { 'is-on': index === 0 }]} style="--pos: 50% 40%" data-slide>
+              <div class:list={['hero__slide', { 'is-on': index === 0 }]} hidden={index > 0} data-slide>
                 <Painting
                   image={slide.work.data.image}
                   alt=""

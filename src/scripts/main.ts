@@ -22,7 +22,7 @@ const reveal = new IntersectionObserver(
 );
 document.querySelectorAll('[data-reveal]').forEach((element) => reveal.observe(element));
 
-// A room is uncovered once its painting is properly on screen.
+// A room's painting settles into place as the room arrives.
 const uncover = new IntersectionObserver(
   (entries) => {
     for (const entry of entries) {
@@ -31,16 +31,60 @@ const uncover = new IntersectionObserver(
       uncover.unobserve(entry.target);
     }
   },
-  { rootMargin: '0px 0px -22% 0px' },
+  { rootMargin: '0px 0px -6% 0px' },
 );
 document.querySelectorAll('[data-room]').forEach((element) => uncover.observe(element));
 
-/* ---- Paintings fade in only once they have actually loaded ---- */
+/* ---- A painting is shown as soon as it has loaded ---- */
 
 document.querySelectorAll<HTMLImageElement>('.work__img').forEach((img) => {
   if (img.complete && img.naturalWidth > 0) img.classList.add('is-loaded');
   else img.addEventListener('load', () => img.classList.add('is-loaded'), { once: true });
 });
+
+/* ---- Paintings are fetched ahead of the scroll ----
+   Left alone, the browser fetches a painting only when it is nearly on screen,
+   so a quick scroll arrives before the picture does. Once the page itself has
+   loaded, the paintings further down are fetched in order, two at a time. */
+
+const fetchNow = (img: HTMLImageElement) =>
+  new Promise<void>((resolve) => {
+    if (img.complete) return resolve();
+    img.addEventListener('load', () => resolve(), { once: true });
+    img.addEventListener('error', () => resolve(), { once: true });
+    img.loading = 'eager';
+  });
+
+const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+const frugal = Boolean(connection?.saveData) || /2g/.test(connection?.effectiveType ?? '');
+const ahead = Array.from(document.querySelectorAll<HTMLImageElement>('.work__img, .door__art img'));
+
+if (ahead.length > 0) {
+  // Whatever the visitor is about to reach comes first.
+  const soon = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        void fetchNow(entry.target as HTMLImageElement);
+        soon.unobserve(entry.target);
+      }
+    },
+    { rootMargin: '250% 0px' },
+  );
+  ahead.forEach((img) => soon.observe(img));
+
+  if (!frugal) {
+    const fetchRest = async () => {
+      const queue = ahead.filter((img) => !img.complete);
+      const worker = async () => {
+        for (let img = queue.shift(); img; img = queue.shift()) await fetchNow(img);
+      };
+      await Promise.all([worker(), worker()]);
+    };
+    if (document.readyState === 'complete') void fetchRest();
+    else window.addEventListener('load', () => void fetchRest(), { once: true });
+  }
+}
 
 /* ---- Numeral rail: show it beside the paintings, mark the current one ---- */
 
@@ -75,6 +119,8 @@ if (rail && works) {
 interface Room {
   el: HTMLElement;
   words: HTMLElement | null;
+  /** Close enough to the screen to be worth keeping ready. */
+  near: boolean;
   /** How far the room has come up the screen, and where that is heading. */
   enter: number;
   enterTo: number;
@@ -88,6 +134,7 @@ const rooms: Room[] = reduce
   : Array.from(document.querySelectorAll<HTMLElement>('[data-room]')).map((el) => ({
       el,
       words: el.querySelector<HTMLElement>('[data-room-words]'),
+      near: false,
       enter: 1,
       enterTo: 1,
       dim: 0,
@@ -105,6 +152,10 @@ function measureRooms(viewport: number, jump = false) {
   for (const room of rooms) {
     const box = room.el.getBoundingClientRect();
     const near = box.bottom > -viewport && box.top < viewport * 2;
+    if (near !== room.near) {
+      room.near = near;
+      room.el.classList.toggle('is-near', near);
+    }
     if (!near && !jump) continue;
     room.enterTo = clamp(1 - box.top / viewport);
     const wordsTop = room.words ? room.words.getBoundingClientRect().top : viewport;
@@ -153,37 +204,47 @@ const words = scrub ? Array.from(scrub.querySelectorAll<HTMLElement>('.w')) : []
 
 let queued = false;
 let lastY = window.scrollY;
+let lastProgress = '';
+let lastCount = -1;
 
 function frame() {
   queued = false;
   const viewport = window.innerHeight;
   const y = window.scrollY;
 
+  // Everything is measured first and changed afterwards. Mixing the two makes
+  // the browser work the page out again several times in one frame.
+  const heroBox = hero?.getBoundingClientRect();
+  const scrubBox = scrub && words.length > 0 ? scrub.getBoundingClientRect() : undefined;
+  if (rooms.length > 0) measureRooms(viewport);
+
   // Put the masthead away on the way down, bring it back on the way up.
   if (y > lastY + 4 && y > viewport * 0.5) root.classList.add('nav-hidden');
   else if (y < lastY - 4 || y < viewport * 0.25) root.classList.remove('nav-hidden');
   lastY = y;
 
-  if (hero) {
-    const box = hero.getBoundingClientRect();
-    const travel = Math.max(1, box.height - viewport);
-    const progress = clamp(-box.top / travel);
-    hero.style.setProperty('--p', progress.toFixed(4));
-    hero.classList.toggle('is-lit', progress > 0.7);
-    root.classList.toggle('past-hero', box.bottom < viewport * 0.5);
+  if (hero && heroBox) {
+    const travel = Math.max(1, heroBox.height - viewport);
+    const progress = clamp(-heroBox.top / travel).toFixed(4);
+    if (progress !== lastProgress) {
+      lastProgress = progress;
+      hero.style.setProperty('--p', progress);
+      hero.classList.toggle('is-lit', Number(progress) > 0.7);
+    }
+    root.classList.toggle('past-hero', heroBox.bottom < viewport * 0.5);
   }
 
-  if (scrub && words.length > 0) {
+  if (scrubBox) {
     // The sentence is read in as it rises from the foot of the screen to the middle.
-    const box = scrub.getBoundingClientRect();
     const start = viewport * 0.92;
-    const end = (viewport - box.height) / 2 + viewport * 0.07;
-    const progress = clamp((start - box.top) / Math.max(1, start - end));
+    const end = (viewport - scrubBox.height) / 2 + viewport * 0.07;
+    const progress = clamp((start - scrubBox.top) / Math.max(1, start - end));
     const count = Math.round(progress * words.length);
-    words.forEach((word, index) => word.classList.toggle('is-on', index < count));
+    if (count !== lastCount) {
+      lastCount = count;
+      words.forEach((word, index) => word.classList.toggle('is-on', index < count));
+    }
   }
-
-  if (rooms.length > 0) measureRooms(viewport);
 }
 
 function requestFrame() {
@@ -207,16 +268,29 @@ if (slides.length > 1 && !reduce) {
   let timer = 0;
   let inView = true;
 
+  // A painting is only fetched when its turn is next.
+  const prepare = (index: number) => {
+    const slide = slides[index];
+    slide.hidden = false;
+    const img = slide.querySelector('img');
+    return img ? fetchNow(img).then(() => img.decode().catch(() => undefined)) : Promise.resolve();
+  };
+
   const turn = async () => {
     // Once the lights are up on a painting, it stays until the page moves on.
     if (hero?.classList.contains('is-lit')) return;
     const next = (at + 1) % slides.length;
     // Wait for the next painting, so it never fades in half-loaded.
-    await slides[next].querySelector('img')?.decode().catch(() => undefined);
+    await prepare(next);
     slides.forEach((slide, i) => slide.classList.toggle('is-on', i === next));
     plates.forEach((plate, i) => plate.classList.toggle('is-on', i === next));
     at = next;
+    void prepare((next + 1) % slides.length);
   };
+
+  // The second painting is fetched once the page has finished loading.
+  if (document.readyState === 'complete') void prepare(1);
+  else window.addEventListener('load', () => void prepare(1), { once: true });
 
   const run = () => {
     window.clearInterval(timer);
